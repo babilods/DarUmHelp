@@ -27,6 +27,8 @@ diagramas-png/     diagramas UML e de banco de dados (fontes em diagramas-png/fo
 banco-de-dados/    estrutura do banco MySQL (tabelas e relacionamentos) em darumhelp.sql
 ```
 
+A documentação completa do projeto (requisitos, arquitetura, diagramas, banco de dados, testes e considerações finais) está em [`Roteiro_Projeto_Desenvolvimento_Solucao_Computacional_Final.docx.pdf`](Roteiro_Projeto_Desenvolvimento_Solucao_Computacional_Final.docx.pdf).
+
 ## Como executar
 
 Pré-requisito: Git e Docker com Docker Compose.
@@ -42,6 +44,24 @@ docker compose exec api python manage.py seed_dados        # (opcional) dados de
 
 Acesse **http://localhost:8000** (site) e **http://localhost:8000/admin/** (painel administrativo).
 
+## Acesso pela internet (demonstração)
+
+Para a apresentação, o site rodando no computador do grupo foi exposto na internet com o **Tailscale Funnel** (gratuito), em um endereço HTTPS fixo: **https://darumhelp.taild1ac55.ts.net**. O HTTPS é necessário para o navegador liberar câmera e microfone na videochamada.
+
+```bash
+tailscale funnel --bg 8000     # publica a porta 8000 (continua ativo após reiniciar)
+tailscale funnel status        # mostra o endereço público
+```
+
+O domínio público precisa estar no `.env`:
+
+```
+ALLOWED_HOSTS=localhost,127.0.0.1,darumhelp.taild1ac55.ts.net
+CSRF_TRUSTED_ORIGINS=http://localhost:8000,https://darumhelp.taild1ac55.ts.net
+```
+
+Depois de alterar o `.env`, recrie o container com `docker compose up -d api`. O site só fica no ar enquanto o computador estiver ligado. No Windows, um script na pasta de inicialização liga o WSL ao entrar no sistema, e o Docker sobe o MySQL e a aplicação sozinho.
+
 ## Banco de dados
 
 O arquivo [`banco-de-dados/darumhelp.sql`](banco-de-dados/darumhelp.sql) traz a **estrutura** do banco MySQL, gerada com `mysqldump --no-data`: as 22 tabelas, com colunas, tipos, chaves primárias, chaves estrangeiras (relacionamentos) e índices. Não contém dados de usuários.
@@ -54,6 +74,8 @@ Essa mesma estrutura é criada automaticamente pelas migrations do Django ao sub
 cd DarUmHelp-api
 docker compose exec -e DATABASE_USER=root -e DATABASE_PASSWORD=<senha root do .env> api python manage.py test
 ```
+
+Os testes usam o usuário `root` do MySQL (a senha é a `DATABASE_ROOT_PASSWORD` do `.env`), porque o Django precisa criar um banco temporário `test_darumhelp`. O usuário normal da aplicação não tem essa permissão.
 
 A suíte tem 107 testes automatizados (unidade, funcionais e integração com o MySQL e com os WebSockets), com cobertura de 89%.
 
